@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="{{ or .Site.LanguageCode "en" }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <link rel="icon" type="image/png" href="{{ "favicon.png" | absURL }}">
+    
+    {{ $style := resources.Get "css/styles.css" | minify }}
+    <link rel="stylesheet" href="{{ $style.RelPermalink }}">
+    
+    <meta property="og:title" content="{{ .Title }}">
+    <meta property="og:description" content="{{ .Site.Params.description }}">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ .Permalink }}">
+    {{ if .Params.image }}
+      <meta property="og:image" content="{{ .Params.image | absURL }}">
+    {{ else }}
+      <meta property="og:image" content="{{ "banner.png" | absURL }}">
+    {{ end }}
+</head>
+<body class="{{ if .Site.Params.darkMode }}dark-mode{{ end }}">
+    <script>
+        (function() {
+            var savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'light') {
+                document.body.classList.remove('dark-mode');
+            } else if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+            }
+        })();
+    </script>
+
+    <header class="site-header">
+        <nav>
+            <div class="logo">
+                <a href="{{ .Site.BaseURL }}" id="logo-link" style="display: flex; align-items: center; text-decoration: none; color: inherit;">
+                    <img src="{{ "logo.png" | absURL }}" alt="logo" class="site-logo-img">
+                    <span class="logo-title" style="margin-left: 10px; font-weight: 500; font-size: 1.1rem;">{{ .Site.Title }}</span>
+                </a>
+            </div>
+            
+            <button type="button" class="mobile-menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="nav-links">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <ul id="nav-links">
+                {{ range .Site.Menus.main }}
+                <li><a href="{{ .URL }}" class="nav-link{{ if eq $.RelPermalink .URL }} active{{ end }}">{{ .Name }}</a></li>
+                {{ end }}
+
+                {{ $gallerySection := .Site.GetPage "section" "gallery" }}
+                {{ if and $gallerySection $gallerySection.Sections }}
+                <li class="nav-dropdown" id="collections-dropdown">
+                    <button type="button" class="nav-dropdown-toggle{{ if eq $.Section "gallery" }} active{{ end }}" id="collections-toggle" aria-expanded="false" aria-haspopup="true">
+                        collections <span class="chevron" aria-hidden="true">▾</span>
+                    </button>
+                    <ul class="nav-dropdown-menu" id="collections-menu">
+                        {{ range $gallerySection.Sections }}
+                        <li><a href="{{ .RelPermalink }}" class="{{ if eq $.RelPermalink .RelPermalink }}active{{ end }}">{{ .Title | lower }}</a></li>
+                        {{ end }}
+                    </ul>
+                </li>
+                {{ end }}
+                
+                <li class="nav-theme-item"><a href="#" id="theme-toggle" role="button" aria-label="Toggle theme">{{ if .Site.Params.darkMode }}☀{{ else }}🌙{{ end }}</a></li>
+            </ul>
+
+            <button type="button" id="dock-collapse-toggle" class="dock-collapse-toggle" aria-label="Collapse navigation bar" aria-expanded="true" title="Collapse navigation">«</button>
+        </nav>
+    </header>
+
+    <main>
+        {{ block "main" . }}{{ end }}
+    </main>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <div class="footer-links">
+                {{ range .Site.Menus.social }}
+                <a href="{{ .URL }}" target="_blank">{{ .Name }}</a>
+                {{ end }}
+            </div>
+            <p class="site-version">{{ .Site.Params.version | default "v1.0" }} • {{ now.Format "2006-01-02" }} marco pernazza</p>
+        </div>
+    </footer>
+
+    <a href="#" id="back-to-top" title="Back to Top">↑</a>
+
+    <div id="lightbox" class="lightbox hidden">
+        <span class="lightbox-close">&times;</span>
+        <button type="button" class="lightbox-nav prev" aria-label="Previous photo">&#10094;</button>
+        <img id="lightbox-img" src="" alt="Expanded View">
+        <button type="button" class="lightbox-nav next" aria-label="Next photo">&#10095;</button>
+    </div>
+
+    {{ $script := resources.Get "js/script.js" | minify }}
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/color-thief/2.3.2/color-thief.umd.js"></script>
+    <script src="{{ $script.RelPermalink }}"></script>
+
+    <script data-goatcounter="https://marcopernazza.goatcounter.com/count"
+            async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+{{ define "main" }}
+<div class="layout-controls">
+    <button id="btn-list" class="layout-btn active">list</button>
+    <span>/</span>
+    <button id="btn-grid" class="layout-btn">grid</button>
+</div>
+
+<div class="gallery-header"><h1 class="gallery-title">{{ .Title | lower }}</h1></div>
+
+<div id="gallery-feed" class="layout-list">
+    {{ range sort (.Resources.ByType "image") "Name" "desc" }}
+        <div class="gallery-item">
+            {{ $w450 := .Resize "450x webp q80" }}
+            {{ $w900 := .Resize "900x webp q85" }}
+            {{ $w1600 := .Resize "1600x webp q90" }}
+            <div class="media-frame" onclick="openLightbox('{{ $w1600.RelPermalink }}')">
+                <img src="{{ $w900.RelPermalink }}"
+                     srcset="{{ $w450.RelPermalink }} 450w, {{ $w900.RelPermalink }} 900w"
+                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                     width="{{ $w900.Width }}"
+                     height="{{ $w900.Height }}"
+                     alt="photography" loading="lazy">
+            </div>
+            
+            <div class="gallery-meta">
+                {{ $dateStr := replaceRE "^(\\d{4})(\\d{2})(\\d{2}).*" "$1-$2-$3" .Name }}
+                {{ if ne $dateStr .Name }}
+                    <span class="meta-date">{{ $dateStr }}</span>
+                {{ end }}
+                
+                {{/* Tech Spec Parsing Logic */}}
+                {{ $base := index (split .Name "--") 0 }}
+                {{ if gt (len $base) 16 }}
+                    {{ $techRaw := substr $base 16 }}
+                    {{ $parts := split $techRaw "_" }}
+                    {{ if ge (len $parts) 4 }}
+                        {{ $shutter := index $parts (sub (len $parts) 1) | replaceRE "1-" "1/" }}
+                        {{ $aperture := index $parts (sub (len $parts) 2) }}
+                        {{ $iso := index $parts (sub (len $parts) 3) }}
+                        {{ $camParts := first (sub (len $parts) 3) $parts }}
+                        {{ $camera := delimit $camParts " " }}
+                        
+                        <div class="meta-tech">
+                            {{ (print $camera) | lower }}<br>
+                            {{ (print "iso " $iso " • f/" $aperture " • " $shutter " s") | lower }}
+                        </div>
+                    {{ end }}
+                {{ end }}
+                
+                <span class="meta-action" onclick="openLightbox('{{ $w1600.RelPermalink }}')">view details</span>
+            </div>
+        </div>
+    {{ end }}
+</div>
+{{ end }}

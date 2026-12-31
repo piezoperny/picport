@@ -1,0 +1,149 @@
+{{ define "main" }}
+<div class="layout-controls">
+    <button id="btn-list" class="layout-btn active">list</button>
+    <span>/</span>
+    <button id="btn-grid" class="layout-btn">grid</button>
+</div>
+
+<div class="gallery-header"><h1 class="gallery-title">archive</h1></div>
+
+<section id="archive-controls" class="archive-controls" aria-label="Filter and sort archive">
+    <div class="filter-bar">
+        <div class="filter-group" data-filter-group="camera">
+            <span class="filter-label">camera</span>
+            <div class="filter-options" id="filter-camera"></div>
+        </div>
+        <div class="filter-group" data-filter-group="collection">
+            <span class="filter-label">collection</span>
+            <div class="filter-options" id="filter-collection"></div>
+        </div>
+        <div class="filter-group filter-group-inline">
+            <div class="filter-subgroup" data-filter-group="year">
+                <span class="filter-label">year</span>
+                <div class="filter-options" id="filter-year"></div>
+            </div>
+            <div class="filter-subgroup" data-sort-group>
+                <span class="filter-label">sort</span>
+                <div class="filter-options" id="sort-order">
+                    <button type="button" class="filter-chip active" data-sort="newest">newest</button>
+                    <button type="button" class="filter-chip" data-sort="oldest">oldest</button>
+                </div>
+            </div>
+        </div>
+        <div class="filter-group filter-group-exposure" id="filter-exposure">
+            <div class="exposure-sliders">
+                <div class="exposure-slider-item">
+                    <div class="exposure-slider-header">
+                        <span class="filter-label">iso</span>
+                        <span class="exposure-readout" id="readout-iso">all</span>
+                    </div>
+                    <div class="dual-range-wrap">
+                        <div class="dual-range-track"><div class="dual-range-fill" id="track-iso"></div></div>
+                        <input type="range" id="range-iso-min" class="dual-range dual-range-min" min="0" max="0" value="0" aria-label="Minimum ISO">
+                        <input type="range" id="range-iso-max" class="dual-range dual-range-max" min="0" max="0" value="0" aria-label="Maximum ISO">
+                    </div>
+                </div>
+                <div class="exposure-slider-item">
+                    <div class="exposure-slider-header">
+                        <span class="filter-label">diaphragm</span>
+                        <span class="exposure-readout" id="readout-aperture">all</span>
+                    </div>
+                    <div class="dual-range-wrap">
+                        <div class="dual-range-track"><div class="dual-range-fill" id="track-aperture"></div></div>
+                        <input type="range" id="range-aperture-min" class="dual-range dual-range-min" min="0" max="0" value="0" aria-label="Minimum diaphragm">
+                        <input type="range" id="range-aperture-max" class="dual-range dual-range-max" min="0" max="0" value="0" aria-label="Maximum diaphragm">
+                    </div>
+                </div>
+                <div class="exposure-slider-item">
+                    <div class="exposure-slider-header">
+                        <span class="filter-label">speed</span>
+                        <span class="exposure-readout" id="readout-shutter">all</span>
+                    </div>
+                    <div class="dual-range-wrap">
+                        <div class="dual-range-track"><div class="dual-range-fill" id="track-shutter"></div></div>
+                        <input type="range" id="range-shutter-min" class="dual-range dual-range-min" min="0" max="0" value="0" aria-label="Minimum shutter speed">
+                        <input type="range" id="range-shutter-max" class="dual-range dual-range-max" min="0" max="0" value="0" aria-label="Maximum shutter speed">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+</section>
+
+<div id="archive-empty" class="archive-empty hidden">
+    <p>no photos match the selected filters.</p>
+    <button type="button" id="archive-empty-reset" class="filter-chip">clear all filters</button>
+</div>
+
+<div id="gallery-feed" class="layout-list">
+    {{ $allItems := slice }}
+    {{ range (.Site.GetPage "section" "gallery").Sections }}
+        {{ $collectionTitle := .Title | lower }}
+        {{ range .Resources.ByType "image" }}
+            {{ $allItems = $allItems | append (dict "img" . "collection" $collectionTitle "name" .Name) }}
+        {{ end }}
+    {{ end }}
+    
+    {{ range sort $allItems "name" "desc" }}
+        {{ $img := .img }}
+        {{ $collection := .collection }}
+        {{ $dateStr := replaceRE "^(\\d{4})(\\d{2})(\\d{2}).*" "$1-$2-$3" $img.Name }}
+        {{ $year := replaceRE "^(\\d{4}).*" "$1" $img.Name }}
+        {{ $sortDate := replaceRE "^(\\d{8})_(\\d{6}).*" "$1$2" $img.Name }}
+        {{ $camera := "" }}
+        {{ $iso := "" }}
+        {{ $aperture := "" }}
+        {{ $shutter := "" }}
+        {{ $base := index (split $img.Name "--") 0 }}
+        {{ if gt (len $base) 16 }}
+            {{ $techRaw := substr $base 16 }}
+            {{ $parts := split $techRaw "_" }}
+            {{ if ge (len $parts) 4 }}
+                {{ $shutter = index $parts (sub (len $parts) 1) | replaceRE "1-" "1/" }}
+                {{ $aperture = index $parts (sub (len $parts) 2) }}
+                {{ $iso = index $parts (sub (len $parts) 3) }}
+                {{ $camParts := first (sub (len $parts) 3) $parts }}
+                {{ $camera = delimit $camParts " " | lower }}
+            {{ end }}
+        {{ end }}
+
+        <div class="gallery-item"
+             data-camera="{{ $camera }}"
+             data-collection="{{ $collection }}"
+             data-year="{{ $year }}"
+             data-date="{{ $sortDate }}"
+             data-iso="{{ $iso }}"
+             data-aperture="{{ $aperture }}"
+             data-shutter-raw="{{ $shutter }}">
+            {{ $w450 := $img.Resize "450x webp q80" }}
+            {{ $w900 := $img.Resize "900x webp q85" }}
+            {{ $w1600 := $img.Resize "1600x webp q90" }}
+            <div class="media-frame" onclick="openLightbox('{{ $w1600.RelPermalink }}')">
+                <img src="{{ $w900.RelPermalink }}"
+                     srcset="{{ $w450.RelPermalink }} 450w, {{ $w900.RelPermalink }} 900w"
+                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                     width="{{ $w900.Width }}"
+                     height="{{ $w900.Height }}"
+                     alt="{{ $collection }} photography" loading="lazy">
+            </div>
+            
+            <div class="gallery-meta">
+                <div class="meta-header">
+                    <span class="meta-date">{{ $dateStr }}</span>
+                    <span class="meta-collection">{{ $collection }}</span>
+                </div>
+                
+                {{ if $camera }}
+                    <div class="meta-tech">
+                        {{ $camera }}<br>
+                        {{ (print "iso " $iso " • f/" $aperture " • " $shutter " s") | lower }}
+                    </div>
+                {{ end }}
+                
+                <span class="meta-action" onclick="openLightbox('{{ $w1600.RelPermalink }}')">view details</span>
+            </div>
+        </div>
+    {{ end }}
+</div>
+{{ end }}
