@@ -1,5 +1,5 @@
 baseURL = 'https://pics.pernazza.com/'
-languageCode = 'en-us'
+locale = 'en-us'
 title = "marco's gallery"
 
 [params]
